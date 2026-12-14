@@ -1,8 +1,8 @@
-{
+﻿{
   "name": "feria-andina-api",
   "version": "1.0.0",
   "private": true,
-  "description": "API de Feria Andina: marketplace de cooperativas de la Quebrada y la Puna (código base de la clase 4).",
+  "description": "API de Feria Andina: marketplace de cooperativas de la Quebrada y la Puna (cÃ³digo base de la clase 4).",
   "type": "module",
   "scripts": {
     "dev": "node node_modules/tsx/dist/cli.mjs watch src/servidor.ts",
@@ -10,6 +10,7 @@
     "test": "node node_modules/vitest/vitest.mjs run",
     "build": "node node_modules/typescript/bin/tsc --project tsconfig.build.json",
     "check": "npm run lint && npm test",
+    "ci": "npm run lint && npm test",
     "audit": "npm audit --audit-level=high"
   },
   "dependencies": {
@@ -26,3 +27,4 @@
     "vitest": "^5.1.2"
   }
 }
+
