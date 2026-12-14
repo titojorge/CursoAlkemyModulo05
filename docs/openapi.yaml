@@ -1,45 +1,231 @@
-openapi: 3.1.0
+﻿openapi: 3.1.0
 info:
   title: Feria Andina API
   version: 1.0.0
-  description: API de productos de las cooperativas.
+  description: |
+    API de Feria Andina para gestión de productos de cooperativas y pedidos.
+    Contrato alineado con la implementación actual en `src/rutas/productos.ts` (rama `main`).
 servers:
   - url: http://localhost:3000
+    description: Servidor local
+
+tags:
+  - name: Productos
+    description: Operaciones sobre productos de cooperativas
+  - name: Pedidos
+    description: Operaciones sobre pedidos (definidas en contrato; ver comparación con rutas)
+
 paths:
   /productos:
     get:
+      tags: [Productos]
       summary: Lista productos de una cooperativa
+      description: Devuelve una página de productos de la cooperativa indicada.
       parameters:
         - name: coop
           in: query
           required: true
+          description: ID de la cooperativa (entero positivo).
           schema:
             type: integer
             minimum: 1
+          example: 1
         - name: pagina
           in: query
           required: false
+          description: Número de página (entero positivo). Por defecto 1.
           schema:
             type: integer
             minimum: 1
             default: 1
+          example: 1
       responses:
         '200':
-          description: Página de productos, hasta 20 elementos.
+          description: Página de productos (hasta 20 elementos). Puede ser una lista vacía.
           content:
             application/json:
               schema:
                 type: array
                 items:
                   $ref: '#/components/schemas/Producto'
+              examples:
+                conResultados:
+                  value:
+                    - id: 1
+                      cooperativaId: 1
+                      nombre: Poncho de llama
+                      precio: 45000
+                listaVacia:
+                  value: []
         '400':
-          description: Parámetros inválidos.
+          description: Parámetros inválidos (`coop` o `pagina`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                coopInvalido:
+                  value:
+                    error: cooperativaId inválido
+                paginaInvalida:
+                  value:
+                    error: pagina inválida
         '404':
           description: Cooperativa inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: Cooperativa no encontrada
+        '500':
+          description: Error interno no controlado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: Error interno
+
+  /productos/{id}:
     delete:
-      summary: Borra un producto
+      tags: [Productos]
+      summary: Borra un producto (solo administración)
+      description: Elimina un producto por ID. Requiere token de administración.
       security:
         - AdminToken: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID del producto (entero positivo).
+          schema:
+            type: integer
+            minimum: 1
+          example: 1
+      responses:
+        '204':
+          description: Producto borrado.
+        '400':
+          description: ID inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: id inválido
+        '401':
+          description: No autorizado (token faltante, incorrecto o TOKEN_ADMIN no configurado).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: No autorizado
+        '404':
+          description: Producto inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: Producto no encontrado
+        '500':
+          description: Error interno no controlado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                error: Error interno
+
+  /pedidos:
+    get:
+      tags: [Pedidos]
+      summary: Lista pedidos
+      description: |
+        Endpoint de contrato propuesto para pedidos. **No implementado en la rama `main` actual**.
+      parameters:
+        - name: coop
+          in: query
+          required: false
+          description: Filtra pedidos por cooperativa (entero positivo).
+          schema:
+            type: integer
+            minimum: 1
+        - name: pagina
+          in: query
+          required: false
+          description: Número de página (entero positivo).
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+      responses:
+        '200':
+          description: Lista de pedidos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Pedido'
+        '400':
+          description: Parámetros inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error interno no controlado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    post:
+      tags: [Pedidos]
+      summary: Crea un pedido
+      description: |
+        Endpoint de contrato propuesto para alta de pedidos. **No implementado en la rama `main` actual**.
+        Requeriría autenticación administrativa/definición de autorización según regla de negocio.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NuevoPedido'
+      responses:
+        '201':
+          description: Pedido creado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
+        '400':
+          description: Datos inválidos.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          description: No autorizado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error interno no controlado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /pedidos/{id}:
+    get:
+      tags: [Pedidos]
+      summary: Obtiene un pedido por ID
+      description: |
+        Endpoint de contrato propuesto. **No implementado en la rama `main` actual**.
       parameters:
         - name: id
           in: path
@@ -47,26 +233,40 @@ paths:
           schema:
             type: integer
             minimum: 1
-        - name: x-token-admin
-          in: header
-          required: true
-          schema:
-            type: string
       responses:
-        '204':
-          description: Producto borrado.
+        '200':
+          description: Pedido encontrado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pedido'
         '400':
-          description: Id inválido.
-        '401':
-          description: Falta autorización.
+          description: ID inválido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '404':
-          description: Producto inexistente.
+          description: Pedido inexistente.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Error interno no controlado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
 components:
   securitySchemes:
     AdminToken:
       type: apiKey
       in: header
       name: x-token-admin
+      description: Token de administración. Debe coincidir con la variable de entorno TOKEN_ADMIN.
+
   schemas:
     Producto:
       type: object
@@ -74,9 +274,90 @@ components:
       properties:
         id:
           type: integer
+          minimum: 1
+          example: 1
         cooperativaId:
           type: integer
+          minimum: 1
+          example: 1
         nombre:
           type: string
+          example: Poncho de llama
         precio:
           type: number
+          minimum: 0
+          example: 45000
+
+    Pedido:
+      type: object
+      description: Modelo propuesto para pedidos (no implementado en código actual).
+      required: [id, cooperativaId, items, total]
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          example: 10
+        cooperativaId:
+          type: integer
+          minimum: 1
+          example: 1
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ItemPedido'
+        total:
+          type: number
+          minimum: 0
+          example: 63000
+        estado:
+          type: string
+          enum: [pendiente, confirmado, entregado, cancelado]
+          example: pendiente
+
+    ItemPedido:
+      type: object
+      required: [productoId, cantidad, precioUnitario]
+      properties:
+        productoId:
+          type: integer
+          minimum: 1
+          example: 1
+        cantidad:
+          type: integer
+          minimum: 1
+          example: 2
+        precioUnitario:
+          type: number
+          minimum: 0
+          example: 45000
+
+    NuevoPedido:
+      type: object
+      required: [cooperativaId, items]
+      properties:
+        cooperativaId:
+          type: integer
+          minimum: 1
+          example: 1
+        items:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [productoId, cantidad]
+            properties:
+              productoId:
+                type: integer
+                minimum: 1
+              cantidad:
+                type: integer
+                minimum: 1
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+          example: Error interno
